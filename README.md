@@ -74,6 +74,7 @@ against what. Here is what was measured. Every figure is produced by
 | Joint estimation's scale inflation on a 10-item test, against the closed form `L / (L - 1)` | 1.1123 measured against 1.1111 predicted; the marginal estimator reads 0.9968 |
 | Joint estimation's scale inflation on a 20-item test, against the closed form `L / (L - 1)` | 1.0495 measured against 1.0526 predicted; the marginal estimator reads 0.9933 |
 | The person-fit statistic on a 40-item form, at a known ability and an estimated one | standard deviation 0.99 when the ability is known, 0.91 when it is estimated from the same responses, and 1.00 once corrected; over 2,999 model-conforming candidates |
+| Items never reached scored as wrong, against marking and dropping them, on a speeded 20-item test where 4 in 10 candidates stop in the last 6 | the last item 0.69 to 0.75 logits too hard scored as wrong; within 0.06 of the complete data once dropped, with no sign to it; over 5 seeds of 2,000 candidates |
 
 Two things about how those rows are written.
 
