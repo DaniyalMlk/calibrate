@@ -101,7 +101,7 @@ describe('parseResponseCsv', () => {
     // The failure that matters: a column exported as TRUE/FALSE would be
     // silently coerced by anything more forgiving.
     expect(() => parseResponseCsv('q1,q2\n1,TRUE\n')).toThrow(
-      /row 2, column 2: expected 0, 1 or a missing marker, received "TRUE"/,
+      /row 2, column 2: expected 0, 1, a missing marker or a not-reached marker, received "TRUE"/,
     );
   });
 
