@@ -3,7 +3,7 @@ import { correlation, mean } from '../core/numeric.js';
 import { normalGaussHermiteRule } from '../core/quadrature.js';
 import { marginalLogLikelihood, type ItemPoint } from '../calibration/expected.js';
 import { calibrate, type CalibrationModel } from '../calibration/jmle.js';
-import { parseResponseCsv, ResponseMatrix } from '../calibration/matrix.js';
+import type { ResponseMatrix } from '../calibration/matrix.js';
 import {
   marginalCalibrate,
   type ErrorMethod,
@@ -18,6 +18,7 @@ import { syntheticBank } from '../simulation/bank.js';
 import { drawPopulation, normalPopulation } from '../simulation/population.js';
 import { simulateMatrix } from '../simulation/respondent.js';
 import { pad, padStart } from './format.js';
+import { MISSING_OPTIONS, readResponses } from './missing.js';
 import { parseOptions, type OptionSpecs } from './options.js';
 
 export const MARGINAL_OPTIONS = {
@@ -57,6 +58,7 @@ export const MARGINAL_OPTIONS = {
     fallback: 1,
     describe: 'Report the score conversion table and reliability (1 = yes)',
   },
+  ...MISSING_OPTIONS,
 } as const satisfies OptionSpecs;
 
 interface Source {
@@ -68,10 +70,12 @@ interface Source {
 function load(options: ReturnType<typeof parseOptions<typeof MARGINAL_OPTIONS>>): Source {
   if (options.file.length > 0) {
     const text = readFileSync(options.file, 'utf8');
-    const matrix = parseResponseCsv(text, { index: options.index === 1 });
+    const { matrix, note } = readResponses(text, options);
     return {
       matrix,
-      description: `${options.file}: ${matrix.personCount} respondents, ${matrix.itemCount} items`,
+      description:
+        `${options.file}: ${matrix.personCount} respondents, ${matrix.itemCount} items` +
+        (note.length > 0 ? `\n${note}` : ''),
     };
   }
 

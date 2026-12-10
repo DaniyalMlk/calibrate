@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs';
 import { correlation, mean } from '../core/numeric.js';
 import { itemFit } from '../calibration/fit.js';
 import { calibrate, toItems, type CalibrationModel, type CalibrationResult } from '../calibration/jmle.js';
-import { parseResponseCsv, ResponseMatrix } from '../calibration/matrix.js';
+import type { ResponseMatrix } from '../calibration/matrix.js';
 import { bankHealth, healthTable } from '../calibration/health.js';
 import type { Item } from '../models/item.js';
 import { syntheticBank } from '../simulation/bank.js';
 import { drawPopulation, normalPopulation } from '../simulation/population.js';
 import { simulateMatrix } from '../simulation/respondent.js';
 import { pad, padStart } from './format.js';
+import { MISSING_OPTIONS, readResponses } from './missing.js';
 import { parseOptions, type OptionSpecs } from './options.js';
 
 export const FIT_OPTIONS = {
@@ -23,6 +24,7 @@ export const FIT_OPTIONS = {
   bank: { kind: 'integer', fallback: 200, describe: 'Simulated bank size, when simulating' },
   target: { kind: 'number', fallback: 0.35, describe: 'Standard error the bank should reach' },
   seed: { kind: 'integer', fallback: 20260101, describe: 'Seed for the simulation' },
+  ...MISSING_OPTIONS,
 } as const satisfies OptionSpecs;
 
 /** "1 item", "3 items" — a report that says "1 items" reads as a broken one. */
@@ -40,10 +42,12 @@ interface Source {
 function load(options: ReturnType<typeof parseOptions<typeof FIT_OPTIONS>>): Source {
   if (options.file.length > 0) {
     const text = readFileSync(options.file, 'utf8');
-    const matrix = parseResponseCsv(text, { index: options.index === 1 });
+    const { matrix, note } = readResponses(text, options);
     return {
       matrix,
-      description: `${options.file}: ${matrix.personCount} respondents, ${matrix.itemCount} items`,
+      description:
+        `${options.file}: ${matrix.personCount} respondents, ${matrix.itemCount} items` +
+        (note.length > 0 ? `\n${note}` : ''),
     };
   }
 
