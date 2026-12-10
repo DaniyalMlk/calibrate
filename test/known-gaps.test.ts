@@ -220,8 +220,8 @@ const GAPS: readonly Gap[] = [
     stillOpen: () => nothingNamed(/testlet|localDepend|itemBundle|residualCorrelation/i),
   },
   {
-    heading: 'A missing response is one kind of missing.',
-    stillOpen: () => nothingNamed(/notReached|omitted|nonresponse|abandon/i),
+    heading: 'An omission is either a failure or nothing.',
+    stillOpen: () => nothingNamed(/fractional|omissionPropensity|missingness|irtree|omitModel/i),
   },
   {
     heading: 'No sampling error on a linking coefficient.',
@@ -249,7 +249,10 @@ const GAPS: readonly Gap[] = [
   },
   {
     heading: 'Nothing is timed.',
-    stillOpen: () => nothingNamed(/responseTime|^durations?$|elapsed|timeLimit|speeded/i),
+    // `speededness` is not this: it reads where candidates stopped, not how
+    // long they took, so the predicate asks for a duration and not the word.
+    stillOpen: () =>
+      nothingNamed(/responseTime|^durations?$|elapsed|timeLimit|^seconds$|latenc/i),
   },
 ];
 

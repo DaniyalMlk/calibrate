@@ -198,3 +198,23 @@ describe("the suite size the roadmap states", () => {
     expect(claimed).toBeLessThan(callSites * 2.5);
   });
 });
+
+describe("the phase count the README states", () => {
+  // The front page says how far through the roadmap the engine is, and that
+  // sentence is written once and then left while phases are added under it.
+  // It has to name the roadmap's last phase, which has to be its count.
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const roadmap = readFileSync(new URL("../ROADMAP.md", import.meta.url), "utf8");
+  const phases = [...roadmap.matchAll(/^## Phase (\d+) /gm)].map((match) => Number(match[1]));
+
+  it("reads every phase heading, numbered one to the last without a gap", () => {
+    expect(phases.length).toBeGreaterThan(20);
+    expect(phases).toEqual(phases.map((_, index) => index + 1));
+  });
+
+  it("names the last of them", () => {
+    const stated = /Phases 1 to (\d+) of \[ROADMAP\.md\]/.exec(readme);
+    expect(stated).not.toBeNull();
+    expect(Number(stated?.[1])).toBe(phases.at(-1));
+  });
+});

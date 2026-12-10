@@ -192,9 +192,17 @@ export {
   parseResponseCsv,
   ResponseMatrix,
   type Cell,
+  type MissingKind,
   type ParseCsvOptions,
   type ResponseMatrixInit,
 } from './calibration/matrix.js';
+
+export {
+  inferNotReached,
+  scoreOmitted,
+  speededness,
+  type Speededness,
+} from './calibration/missing.js';
 
 export {
   screenExtremeItems,

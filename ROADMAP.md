@@ -203,7 +203,7 @@ tests that exercise the numerics against closed-form or published results.
       within a quarter on the test count, because a suite cannot count itself
       from inside
 
-1214 tests across 52 files, typecheck clean.
+1252 tests across 54 files, typecheck clean.
 
 ## Phase 19 — The metric an anchor was calibrated on
 
@@ -275,3 +275,24 @@ tests that exercise the numerics against closed-form or published results.
       engine's source does not use every construct the probe has a branch for
 - [x] `asDichotomous` removed: exported from its module, absent from the root,
       and called nowhere
+
+## Phase 24 — Blanks, and items nobody reached
+
+- [x] A not-reached mark carried beside the cells of a response matrix, so a
+      blank the candidate reached and an item they never got to stop being the
+      same cell, without changing what a cell holds or what any estimator reads
+- [x] A not-reached marker in the CSV reader, `NR` by default, refused when it
+      collides with a value that already means something
+- [x] Each row's trailing run of blanks read as never reached, for files that
+      carry no marker, keeping any mark the file already made
+- [x] Omissions scored as incorrect on request, unreached items always dropped,
+      and the share of candidates reaching each item reported
+- [x] `fit` and `mml` choosing both, and saying what was missing and what was
+      done with it
+- [x] Both mistakes measured against the complete data over five seeds: scoring
+      unreached items as wrong makes the last item of a speeded test too hard,
+      and dropping informative blanks makes every item too easy — and the gate
+      shown to fail when the trailing run is not marked
+- [x] The known-gaps line replaced by what is still missing, and the timing
+      line's predicate no longer mistaking `speededness` for a clock
+

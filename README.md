@@ -17,7 +17,7 @@ page comes from the same gate as the table below.
 
 ## Status
 
-Phases 1 to 23 of [ROADMAP.md](ROADMAP.md) are complete, bar the publish itself.
+Phases 1 to 24 of [ROADMAP.md](ROADMAP.md) are complete, bar the publish itself.
 An adaptive test runs end to end — `npm run demo` administers one against a
 synthetic bank and prints the transcript — `npm run study` compares selection
 policies over a simulated population, `npm run fit` estimates item parameters
@@ -74,6 +74,7 @@ against what. Here is what was measured. Every figure is produced by
 | Joint estimation's scale inflation on a 10-item test, against the closed form `L / (L - 1)` | 1.1123 measured against 1.1111 predicted; the marginal estimator reads 0.9968 |
 | Joint estimation's scale inflation on a 20-item test, against the closed form `L / (L - 1)` | 1.0495 measured against 1.0526 predicted; the marginal estimator reads 0.9933 |
 | The person-fit statistic on a 40-item form, at a known ability and an estimated one | standard deviation 0.99 when the ability is known, 0.91 when it is estimated from the same responses, and 1.00 once corrected; over 2,999 model-conforming candidates |
+| Items never reached scored as wrong, against marking and dropping them, on a speeded 20-item test where 4 in 10 candidates stop in the last 6 | the last item 0.69 to 0.75 logits too hard scored as wrong; within 0.06 of the complete data once dropped, with no sign to it; over 5 seeds of 2,000 candidates |
 
 Two things about how those rows are written.
 
@@ -149,11 +150,13 @@ things that used to be absent, read as current.
   itself — a twelve-item passage behaves like rather fewer than twelve items,
   while the standard error reported here assumes twelve. Nothing models a
   testlet and nothing measures residual dependence.
-- **A missing response is one kind of missing.** The code says, at some length,
-  that an item a candidate never reached carries different information from one
-  they reached and failed. It then has one marker for both. Dropping them is the
-  right default for an omission and wrong for a test that ran out of time, and
-  the matrix cannot tell you which it is holding.
+- **An omission is either a failure or nothing.** A blank the candidate
+  reached can be dropped or scored as incorrect, and those are the only two
+  readings. Nothing scores it fractionally, at the chance of guessing it, and
+  nothing models the propensity to omit alongside ability, so when candidates
+  leave blank some of the items they would have passed as well as the ones they
+  would have failed, both readings are wrong in opposite directions and the
+  choice is only of which error to keep.
 - **No sampling error on a linking coefficient.** Four linking methods return a
   transform, the objective at the solution and whether it converged. None
   returns a standard error, so two banks linked on eight common items and two
@@ -177,9 +180,11 @@ things that used to be absent, read as current.
   reviewable are out of scope.
 - **Nothing is timed.** No response carries a duration, so a candidate who
   answered the last ten items in forty seconds looks exactly like one who
-  thought about them. Speededness, time limits and the response-time half of
-  aberrance detection all need that field, and the aberrance checks here work on
-  the response pattern alone.
+  thought about them. Speededness is read from where candidates stopped and
+  never from how fast they went, so a test that hurried everyone without
+  stopping anyone reads as unspeeded. Time limits and the response-time half of
+  aberrance detection need that field too, and the aberrance checks here work
+  on the response pattern alone.
 
 ## Installing
 
@@ -894,6 +899,50 @@ nodes is exact in the continuum but interpolates on a grid, so with the
 population estimated the likelihood can give back a fraction of that
 interpolation error on a cycle. With the population held fixed it is exactly
 monotone, and the tests distinguish the two cases rather than loosening both.
+
+### Blanks, and items nobody reached
+
+A missing response is one of two things, and they need opposite treatment. An
+item the candidate never reached says nothing about them and has to be dropped:
+scoring it as a failure charges the slowest candidates for items they did not
+see and makes the last items of a timed test look hard. An item they reached and
+left blank can say a lot, because candidates tend to skip what they expect to
+get wrong, and dropping it credits them with the failures they avoided.
+
+```ts
+import { inferNotReached, parseResponseCsv, scoreOmitted, speededness } from 'calibrate-irt';
+
+const matrix = inferNotReached(parseResponseCsv(csv));
+speededness(matrix).completedShare; // the share who reached the last item they were given
+const scored = scoreOmitted(matrix); // blanks scored as incorrect, unreached items left out
+```
+
+A file can mark an unreached item with `NR` (or any marker passed as
+`notReached`). Where it does not, `inferNotReached` reads each row's trailing
+run of blanks as the items the candidate never got to, on the assumption that
+columns are in the order the items were given. Every estimator still drops both
+kinds; `scoreOmitted` is the one place they are treated differently, and the
+`fit` and `mml` commands reach it with `--omitted incorrect`:
+
+```bash
+npm run fit -- --file responses.csv --omitted incorrect --not-reached trailing
+```
+
+```
+Source: responses.csv: 6 respondents, 4 items
+Missing: 1 omitted (scored as incorrect), 4 not reached (dropped); 50.0% of respondents finished, 50.0% reached the last item
+```
+
+What each mistake costs, on twenty Rasch items and 2,000 simulated candidates
+over five seeds, compared each time with the same candidates' complete
+responses. When four in ten candidates stop somewhere in the last six items,
+scoring what they never reached as wrong puts the last item 0.69 to 0.75 logits
+too hard, while marking and dropping it keeps it within 0.06 with no consistent
+sign. When candidates instead leave blank three in ten of the items they would
+have failed, dropping those blanks makes the items 0.34 logits too easy on
+average, and scoring them as incorrect overshoots by 0.07 to 0.09, because the
+few passes they also skipped are now failures. Neither reading of an omission
+is right; the second is closer when blanks are mostly failures avoided.
 
 ### Reporting a fixed form
 

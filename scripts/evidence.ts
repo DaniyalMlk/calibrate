@@ -56,6 +56,9 @@ import { scaleTransform, transformItem } from '../src/linking/scale.js';
 import { simulateMatrix } from '../src/simulation/respondent.js';
 import { calibrate } from '../src/calibration/jmle.js';
 import { marginalCalibrate } from '../src/calibration/mml.js';
+import { MISSING, ResponseMatrix, type Cell } from '../src/calibration/matrix.js';
+import { inferNotReached, scoreOmitted } from '../src/calibration/missing.js';
+import { drawPopulation, normalPopulation } from '../src/simulation/population.js';
 
 export interface Check {
   /** The row label, which is also the left-hand cell of the README table. */
@@ -589,6 +592,66 @@ function personFitCalibration(): Check {
   };
 }
 
+/**
+ * A speeded test, calibrated with its unreached items scored as wrong and then
+ * with them marked and dropped.
+ *
+ * Twenty Rasch items from -1.5 to 1.5 and 2,000 candidates; four in ten stop
+ * somewhere in the last six items, independently of ability. Each policy is
+ * compared with the fit to the same candidates before anyone stopped, so the
+ * row measures the policy and not the sample. Bands over five seeds, because a
+ * Monte Carlo figure quoted to its digits would be one draw presented as a
+ * property.
+ */
+function notReachedScoredAsWrong(): Check {
+  const items: Item[] = linspace(-1.5, 1.5, 20).map((b, index) => ({
+    id: `s${index}`,
+    parameters: { a: 1, b, c: 0, d: 1, metric: 'logistic' },
+  }));
+  const last = items.length - 1;
+  const lastDifficulty = (matrix: ResponseMatrix): number =>
+    (marginalCalibrate(matrix).items[last] as { difficulty: number }).difficulty;
+  const wrong: number[] = [];
+  const dropped: number[] = [];
+  const seeds = [1, 2, 3, 4, 5];
+  for (const seed of seeds) {
+    const full = simulateMatrix(items, drawPopulation(normalPopulation(), 2000, seed), seed + 100);
+    const rng = createRng(seed + 200);
+    const rows = full.toArray().map((row): Cell[] => {
+      const stop = rng.next() < 0.4 ? row.length - 1 - Math.floor(rng.next() * 6) : row.length;
+      return row.map((cell, item) => (item >= stop ? MISSING : cell));
+    });
+    const reference = lastDifficulty(full);
+    const asWrong = rows.map((row) => row.map((cell) => (cell === MISSING ? 0 : cell)));
+    wrong.push(lastDifficulty(new ResponseMatrix({ rows: asWrong })) - reference);
+    dropped.push(
+      lastDifficulty(scoreOmitted(inferNotReached(new ResponseMatrix({ rows })))) - reference,
+    );
+  }
+  const low = Math.min(...wrong);
+  const high = Math.max(...wrong);
+  const worst = Math.max(...dropped.map(Math.abs));
+  const ok =
+    low > 0.5 && worst < 0.15 && dropped.some((d) => d > 0) && dropped.some((d) => d < 0);
+  return {
+    label:
+      'Items never reached scored as wrong, against marking and dropping them, on a speeded ' +
+      '20-item test where 4 in 10 candidates stop in the last 6',
+    result:
+      `the last item ${low.toFixed(2)} to ${high.toFixed(2)} logits too hard scored as wrong; ` +
+      `within ${worst.toFixed(2)} of the complete data once dropped, with no sign to it; ` +
+      `over ${seeds.length} seeds of 2,000 candidates`,
+    ok,
+    ...(ok
+      ? {}
+      : {
+          complaint:
+            `scored as wrong ${wrong.join(', ')}; dropped ${dropped.join(', ')} — the first ` +
+            'should be well above zero and the second small and of both signs',
+        }),
+  };
+}
+
 /** Every row of the evidence table, in the order the README prints them. */
 export function measure(): readonly Check[] {
   return [
@@ -603,6 +666,7 @@ export function measure(): readonly Check[] {
     chiSquareAgainstTables(),
     ...jointBias(),
     personFitCalibration(),
+    notReachedScoredAsWrong(),
   ];
 }
 
